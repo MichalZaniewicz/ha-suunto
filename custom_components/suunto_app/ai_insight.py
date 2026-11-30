@@ -14,8 +14,9 @@ When it runs:
   mid-update, before the new data is published);
 - at a fallback hour, if nothing was generated today yet (no sync, or a
   restart that swallowed the event). If last night is still in progress
-  then (a fragment synced, no walking after it yet), it waits for the
-  woke-up event instead, at most FALLBACK_WAIT_HOURS;
+  then (a fragment synced, no walking after it yet) or has not synced at
+  all, it waits for the night instead, at most FALLBACK_WAIT_HOURS; after
+  that it runs and says that last night's sleep is missing;
 - on demand, from the "Generate AI insight" button.
 At most one automatic run per day, plus one more if the first one had to go
 without last night's sleep and the night arrives later. The result is kept in
@@ -168,7 +169,11 @@ Field notes: tsb = form (positive is fresh, negative is fatigued), ctl = fitness
 atl = fatigue, acwr = acute:chronic workload ratio (about 0.8-1.3 is the safe zone),
 readiness = 0-100 heuristic score, pte = Suunto peak training effect (1-5),
 tss = training stress score, suggestion = a rule-based hint from TSB and ACWR,
-sleep.stale = true means last night has not synced yet (the night shown is older),
+sleep.missing = true means last night's sleep has not synced (watch not synced yet or not worn):
+say so plainly in the sleep section, do not describe or judge last night, and never present an
+older night as last night (sleep.last_synced_night is the newest night there is, sleep_history
+holds the dated earlier nights for the trend); readiness, hrv_status and unusual_recovery then rest
+on an older night or on recovery balance alone, so do not read them as last night's,
 sleep.in_progress = true means only part of last night has synced so far: do not judge its length,
 HRV, heart rate, quality or SpO2, and do not call the night bad because of them (a short fragment says
 nothing about the whole night),
@@ -502,6 +507,48 @@ def patterns_context(daily: dict[str, Any]) -> dict[str, Any]:
     )
 
 
+def is_last_night(sleep: dict[str, Any] | None, today: date) -> bool:
+    """Whether ``sleep`` is last night (noon-to-noon key yesterday) or newer.
+
+    Stricter than the coordinator's ``stale`` flag, which keeps a night
+    current until noon of the day after (so readiness does not flicker on a
+    late-morning sync). For the AI that grace period passed the night before
+    last off as last night whenever the watch had not synced yet.
+    """
+    night = (sleep or {}).get("night")
+    if night is None:
+        return False
+    # ISO dates compare correctly as strings; a night is a date in the
+    # coordinator data and a string in a stored result.
+    return str(night) >= (today - timedelta(days=1)).isoformat()
+
+
+def _sleep_context(sleep: dict[str, Any], today: date) -> dict[str, Any]:
+    """Last night's sleep, or only a ``missing`` marker when it has not synced."""
+    if not is_last_night(sleep, today):
+        # No numbers of an older night here: the model read them as last night.
+        return _compact(
+            {
+                "missing": True,
+                "last_synced_night": str(sleep["night"]) if sleep.get("night") else None,
+            }
+        )
+    return _compact(
+        {
+            "night": sleep.get("night"),
+            "in_progress": True if not sleep.get("finished") else None,
+            "hours": _round(sleep.get("duration_hours")),
+            "deep_min": sleep.get("deep_minutes"),
+            "rem_min": sleep.get("rem_minutes"),
+            "light_min": sleep.get("light_minutes"),
+            "quality_pct": _round(sleep.get("quality_pct")),
+            "hrv_ms": _round(sleep.get("avg_hrv_ms")),
+            "resting_hr": sleep.get("min_hr_bpm"),
+            "spo2_pct": _round(sleep.get("spo2_pct")),
+        }
+    )
+
+
 def build_context(
     daily: dict[str, Any], fast: dict[str, Any] | None, today: date
 ) -> dict[str, Any]:
@@ -561,21 +608,7 @@ def build_context(
 
     return _compact(
         {
-            "sleep": _compact(
-                {
-                    "night": sleep.get("night"),
-                    "stale": sleep.get("stale"),
-                    "in_progress": True if sleep and not sleep.get("finished") else None,
-                    "hours": _round(sleep.get("duration_hours")),
-                    "deep_min": sleep.get("deep_minutes"),
-                    "rem_min": sleep.get("rem_minutes"),
-                    "light_min": sleep.get("light_minutes"),
-                    "quality_pct": _round(sleep.get("quality_pct")),
-                    "hrv_ms": _round(sleep.get("avg_hrv_ms")),
-                    "resting_hr": sleep.get("min_hr_bpm"),
-                    "spo2_pct": _round(sleep.get("spo2_pct")),
-                }
-            ),
+            "sleep": _sleep_context(sleep, today),
             "nap_min": (daily.get("nap") or {}).get("duration_minutes"),
             "sleep_history": nights,
             "baselines": _compact(
@@ -823,18 +856,35 @@ class SuuntoAiInsight:
         last_night = dt_util.now().date() - timedelta(days=1)
         return str(sleep.get("night")) == last_night.isoformat() and not sleep.get("finished")
 
+    def _night_missing(self) -> bool:
+        """Whether last night has not synced at all (see is_last_night)."""
+        sleep = (self._daily.data or {}).get("sleep") or {}
+        return not is_last_night(sleep, dt_util.now().date())
+
+    def _night_arrived_late(self) -> bool:
+        """Whether today's result went without last night, which is now here in full."""
+        sleep = (self._daily.data or {}).get("sleep") or {}
+        return bool(
+            self._done_today()
+            and not self._has_current_night()
+            and is_last_night(sleep, dt_util.now().date())
+            and sleep.get("finished")
+        )
+
     def _fallback_due(self) -> bool:
         """Whether a run without the woke-up event is due now.
 
         From the fallback hour on, while nothing was generated today. A night
-        still in progress holds it back for up to FALLBACK_WAIT_HOURS, so a
-        late riser gets one analysis of the whole night instead of one of the
-        first fragment followed by a second one.
+        still in progress, or not synced at all, holds it back for up to
+        FALLBACK_WAIT_HOURS, so a late riser or a late sync gets one analysis
+        of the whole night instead of one without it followed by a second one.
         """
         now = dt_util.now()
         if now.hour < self._hour or self._done_today():
             return False
-        return now.hour >= self._hour + FALLBACK_WAIT_HOURS or not self._night_in_progress()
+        if now.hour >= self._hour + FALLBACK_WAIT_HOURS:
+            return True
+        return not self._night_in_progress() and not self._night_missing()
 
     @callback
     def _on_woke_up(self, event: Event) -> None:
@@ -847,9 +897,11 @@ class SuuntoAiInsight:
             self._pending = False
             if not self._has_current_night():
                 self._run_in_background()
-        elif not self.running and self._fallback_due():
-            # A failed run (retries are capped per day), or the fallback run
-            # that waited for a night in progress.
+        elif not self.running and (self._fallback_due() or self._night_arrived_late()):
+            # A failed run (retries are capped per day), the fallback run
+            # that waited for the night, or a rerun once a night the first run
+            # went without has arrived (also when the woke-up event was not
+            # fired, e.g. the night surfaced only after a restart).
             self._run_in_background()
 
     @callback
@@ -946,12 +998,14 @@ class SuuntoAiInsight:
         if not parsed["headline"] and not parsed["sections"] and not parsed["summary"]:
             raise HomeAssistantError("The AI returned an empty answer")
         sleep = daily.get("sleep") or {}
+        current = is_last_night(sleep, today)
         return {
             **parsed,
             "for_date": today.isoformat(),
             "generated_at": dt_util.utcnow().isoformat(),
             "sleep_night": str(sleep["night"]) if sleep.get("night") else None,
-            "sleep_stale": bool(sleep.get("stale")) if sleep else True,
-            "sleep_finished": bool(sleep.get("finished")) if sleep else False,
+            # Built without last night (the strict test the context used).
+            "sleep_stale": not current,
+            "sleep_finished": bool(sleep.get("finished")) if current else False,
             "ai_task_entity": self.ai_task_entity,
         }

@@ -3,6 +3,18 @@
 Notable changes per release. Releases are published on GitHub (HACS reads them);
 beta pre-releases are tagged `X.Y.ZbN`.
 
+## 1.0.41
+- **The AI insight no longer passes an older night off as last night.** When
+  the watch had not synced last night yet, the AI could get the night
+  before it (that night still counts as current until noon, so readiness
+  does not flicker on a late-morning sync) and describe it as last night.
+  The AI now gets only last night: if it is not there, the analysis is told
+  that last night's sleep is missing, says so in the sleep section and
+  judges only the dated trend of earlier nights. The fallback-hour run
+  waits for a missing night up to 3 hours, as it already did for a night
+  still in progress, and once the night arrives later the same day the
+  analysis runs again with it (also when it surfaces after a restart).
+
 ## 1.0.40
 - **A notice when a Suunto data stream stops coming in.** Sleep, recovery,
   workouts, the 24/7 activity and the other streams are fetched side by
