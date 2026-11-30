@@ -3,6 +3,26 @@
 Notable changes per release. Releases are published on GitHub (HACS reads them);
 beta pre-releases are tagged `X.Y.ZbN`.
 
+## 1.0.42
+- **"Last night" means last night everywhere.** 1.0.41 fixed the AI insight;
+  the same older night could still show up as last night in four more
+  places while the watch had not synced: the daily brief ("Slept 7.5 h"),
+  the sleep sensors' `stale` attribute (and so the "No sleep from last
+  night" chip on the sleep cards), the Last night's sleep condition, and
+  Assist. All of them now share one test: last night is the night before
+  today, with the day turning over at 4:00, not at midnight, so at 00:30
+  the night before is still the one meant. Without it:
+  - the daily brief says there is no sleep from last night and leaves out
+    the HRV status;
+  - the sleep sensors keep showing the newest night they have, with
+    `stale: true` and its date;
+  - the Last night's sleep condition does not pass;
+  - Assist gets `last_night: not_synced_yet` and the older night under
+    `newest_synced_night`, and its readiness answer leaves out last night's
+    sleep, HRV and resting heart rate.
+  Readiness itself still uses the night before until noon, as before, so it
+  does not jump on a late-morning sync.
+
 ## 1.0.41
 - **The AI insight no longer passes an older night off as last night.** When
   the watch had not synced last night yet, the AI could get the night

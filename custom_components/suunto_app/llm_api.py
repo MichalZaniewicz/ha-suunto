@@ -36,6 +36,7 @@ from .const import (
     STANDARD_DISTANCES_M,
     WORKOUTS_LOOKBACK_DAYS,
 )
+from .coordinator import is_last_night
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -289,10 +290,31 @@ def workouts_result(daily: dict[str, Any], today: date, args: dict[str, Any]) ->
     return out
 
 
+def _night_details(sleep: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "night_of": sleep.get("night"),
+        "fell_asleep": sleep.get("timestamp"),
+        "woke_up": sleep.get("wake_time"),
+        "hours": sleep.get("duration_hours"),
+        "deep_min": sleep.get("deep_minutes"),
+        "light_min": sleep.get("light_minutes"),
+        "rem_min": sleep.get("rem_minutes"),
+        "quality_pct": sleep.get("quality_pct"),
+        "avg_hr": sleep.get("avg_hr_bpm"),
+        "resting_hr": sleep.get("min_hr_bpm"),
+        "hrv_ms": sleep.get("avg_hrv_ms"),
+        "max_spo2_pct": sleep.get("spo2_pct"),
+        "fragments": sleep.get("segments"),
+    }
+
+
 def sleep_result(
-    daily: dict[str, Any], fast: dict[str, Any], args: dict[str, Any]
+    daily: dict[str, Any], fast: dict[str, Any], args: dict[str, Any], now: datetime
 ) -> dict[str, Any]:
     sleep = daily.get("sleep") or {}
+    # Strict (is_last_night): an older night goes out under its own name, so
+    # the model cannot read it as last night.
+    current = is_last_night(sleep.get("night"), now)
     baseline = daily.get("baseline") or {}
     nap = daily.get("nap") or {}
     count = _int_arg(args, "nights", _DEFAULT_SLEEP_NIGHTS, 1, SLEEP_LOOKBACK_DAYS)
@@ -311,23 +333,15 @@ def sleep_result(
     rhr = [n["rhr"] for n in history if n.get("rhr")]
     goal = (fast.get("goals") or {}).get("sleep_hours")
     return {
-        "last_night": {
-            "night_of": sleep.get("night"),
-            "fell_asleep": sleep.get("timestamp"),
-            "woke_up": sleep.get("wake_time"),
-            "hours": sleep.get("duration_hours"),
-            "deep_min": sleep.get("deep_minutes"),
-            "light_min": sleep.get("light_minutes"),
-            "rem_min": sleep.get("rem_minutes"),
-            "quality_pct": sleep.get("quality_pct"),
-            "avg_hr": sleep.get("avg_hr_bpm"),
-            "resting_hr": sleep.get("min_hr_bpm"),
-            "hrv_ms": sleep.get("avg_hrv_ms"),
-            "max_spo2_pct": sleep.get("spo2_pct"),
-            "fragments": sleep.get("segments"),
-            "not_synced_yet": True if sleep.get("stale") else None,
-            "still_in_progress": True if sleep and not sleep.get("finished") else None,
-        },
+        "last_night": (
+            {
+                **_night_details(sleep),
+                "still_in_progress": True if not sleep.get("finished") else None,
+            }
+            if current
+            else {"not_synced_yet": True}
+        ),
+        "newest_synced_night": _night_details(sleep) if sleep and not current else None,
         "nap": {
             "day": nap.get("date"),
             "minutes": nap.get("duration_minutes"),
@@ -357,6 +371,9 @@ def readiness_result(daily: dict[str, Any], now: datetime) -> dict[str, Any]:
     load = daily.get("load") or {}
     recovery = daily.get("recovery") or {}
     sleep = daily.get("sleep") or {}
+    current = is_last_night(sleep.get("night"), now)
+    if not current:
+        sleep = {}  # an older night's figures are not last night's
     last = daily.get("workout") or {}
     recovered_at = last.get("recovered_at")
     recovering = bool(recovered_at and recovered_at > now) if last else None
@@ -367,15 +384,16 @@ def readiness_result(daily: dict[str, Any], now: datetime) -> dict[str, Any]:
         "hrv": {
             "last_night_ms": sleep.get("avg_hrv_ms"),
             "baseline_ms": baseline.get("hrv_baseline"),
-            "status": baseline.get("hrv_status"),
+            # Last night against the baseline; an older night's says nothing about today.
+            "status": baseline.get("hrv_status") if current else None,
         },
         "resting_hr": {
-            "last_night": baseline.get("resting_hr"),
+            "last_night": baseline.get("resting_hr") if current else None,
             "baseline": baseline.get("resting_hr_baseline"),
         },
         "unusual_recovery": baseline.get("unusual_recovery"),
         "sleep_hours": sleep.get("duration_hours"),
-        "sleep_not_synced_yet": True if baseline.get("sleep_stale") else None,
+        "sleep_not_synced_yet": True if not current else None,
         "recovery_balance_pct": recovery.get("balance_pct"),
         "recovery_measured": recovery.get("timestamp"),
         "form_tsb": load.get("tsb"),
@@ -761,7 +779,10 @@ class SleepTool(_SuuntoTool):
         "light and REM minutes, quality, heart rate, HRV, SpO2), naps, the averages and "
         "night-by-night list for recent nights, the sleep goal, HRV and resting-HR "
         "baselines, sleep regularity and social jetlag. A night is named after the "
-        "evening it started on. Use it for 'how did I sleep', 'average sleep this week'."
+        "evening it started on. If last night has not synced yet, last_night says "
+        "not_synced_yet and newest_synced_night holds the newest night there is: say "
+        "so, and never present that older night as last night. Use it for 'how did I "
+        "sleep', 'average sleep this week'."
     )
     parameters = _schema(
         {
@@ -771,7 +792,7 @@ class SleepTool(_SuuntoTool):
     )
 
     def build(self, runtime, now, args):
-        return sleep_result(runtime.daily.data, runtime.fast.data or {}, args)
+        return sleep_result(runtime.daily.data, runtime.fast.data or {}, args, now)
 
 
 class ReadinessTool(_SuuntoTool):

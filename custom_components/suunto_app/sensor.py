@@ -21,6 +21,7 @@ from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     DataUpdateCoordinator,
 )
+from homeassistant.util import dt as dt_util
 
 from . import SuuntoAppConfigEntry, suunto_device_info
 from .ai_insight import MAX_STATE_LENGTH, SuuntoAiInsight
@@ -33,6 +34,7 @@ from .const import (
     DEFAULT_CALENDAR_FEED_ENABLED,
     DOMAIN,
 )
+from .coordinator import is_last_night
 
 UNIT_BPM = "bpm"
 UNIT_KCAL = "kcal"
@@ -362,15 +364,15 @@ def _recovery_attrs(data: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def _sleep_attrs(data: dict[str, Any]) -> dict[str, Any] | None:
-    """The night the sleep sensors describe, and whether it is out of date
-    (coordinator._sleep_is_current) - a missing night otherwise looks exactly
+    """The night the sleep sensors describe, and whether it is not last night
+    (coordinator.is_last_night) - a missing night otherwise looks exactly
     like the previous one.
     """
     sleep = data.get("sleep") or {}
     night = sleep.get("night")
     if night is None:
         return None
-    return {"night": night.isoformat(), "stale": sleep.get("stale")}
+    return {"night": night.isoformat(), "stale": not is_last_night(night, dt_util.now())}
 
 
 def _commute_attrs_for(period: str) -> Callable[[dict[str, Any]], dict[str, Any] | None]:

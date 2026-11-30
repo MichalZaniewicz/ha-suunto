@@ -41,7 +41,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import AI_LANGUAGE_AUTO, DOMAIN, EVENT_AI_INSIGHT, EVENT_WOKE_UP
-from .coordinator import SuuntoDailyCoordinator
+from .coordinator import SuuntoDailyCoordinator, is_night_before
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -508,19 +508,14 @@ def patterns_context(daily: dict[str, Any]) -> dict[str, Any]:
 
 
 def is_last_night(sleep: dict[str, Any] | None, today: date) -> bool:
-    """Whether ``sleep`` is last night (noon-to-noon key yesterday) or newer.
+    """Whether ``sleep`` is the night before ``today`` (see is_night_before).
 
-    Stricter than the coordinator's ``stale`` flag, which keeps a night
-    current until noon of the day after (so readiness does not flicker on a
-    late-morning sync). For the AI that grace period passed the night before
-    last off as last night whenever the watch had not synced yet.
+    Not the coordinator's ``stale`` flag: that one keeps a night current
+    until noon of the day after (so readiness does not flicker on a
+    late-morning sync), which passed the night before last off as last night
+    whenever the watch had not synced yet.
     """
-    night = (sleep or {}).get("night")
-    if night is None:
-        return False
-    # ISO dates compare correctly as strings; a night is a date in the
-    # coordinator data and a string in a stored result.
-    return str(night) >= (today - timedelta(days=1)).isoformat()
+    return is_night_before((sleep or {}).get("night"), today)
 
 
 def _sleep_context(sleep: dict[str, Any], today: date) -> dict[str, Any]:

@@ -272,6 +272,34 @@ def _sleep_is_current(night: Any, now: datetime) -> bool:
     return night >= current_key - timedelta(days=1)
 
 
+def is_last_night(night: Any, now: datetime) -> bool:
+    """Whether a night (noon-to-noon key) is really last night, or newer.
+
+    Stricter than _sleep_is_current, whose grace period until noon exists so
+    readiness does not flicker on a late-morning sync. Everything that tells
+    the athlete about "last night" (the sleep sensors' ``stale`` attribute,
+    the daily brief, the AI insight, Assist, the last-night-sleep condition)
+    uses this one instead, so the night before last is never passed off as
+    last night while the watch has not synced. The day turns over at
+    EARLIEST_WAKE_HOUR, not at midnight: at 00:30 tonight's sleep has barely
+    begun, and the night before is still the one to talk about.
+
+    """
+    return is_night_before(night, (dt_util.as_local(now) - timedelta(hours=EARLIEST_WAKE_HOUR)).date())
+
+
+def is_night_before(night: Any, day: date) -> bool:
+    """Whether ``night`` is the night before ``day`` (key ``day - 1``), or newer.
+
+    is_last_night for a fixed day: the AI insight judges the night against the
+    day its analysis is for. ``night`` is a date in the coordinator data and
+    an ISO string in stored results; ISO dates compare correctly as strings.
+    """
+    if night is None:
+        return False
+    return str(night) >= (day - timedelta(days=1)).isoformat()
+
+
 def _night_finished(night: Any, wake_time: datetime | None) -> bool:
     """Whether a night's sleep has ended, not just a mid-night fragment of it.
 
@@ -2412,7 +2440,9 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             "brief": daily_brief(
                 language=self.hass.config.language,
                 sleep_hours=sleep_norm["duration_hours"] if sleep_norm else None,
-                sleep_stale=sleep_norm["stale"] if sleep_norm else None,
+                # Strict: within the readiness grace period the night before
+                # last would otherwise be quoted as last night's sleep.
+                sleep_stale=not is_last_night(sleep_norm["night"], now) if sleep_norm else None,
                 hrv_status=baseline["hrv_status"],
                 readiness=baseline["readiness"],
                 tsb=load["tsb"],

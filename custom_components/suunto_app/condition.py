@@ -32,6 +32,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .coordinator import is_last_night
 
 CONF_CONFIG_ENTRY = "config_entry"
 SUGGESTIONS = ("rest", "easy", "moderate", "hard")
@@ -104,9 +105,13 @@ def training_suggestion(
 
 
 def last_night_sleep(data: dict[str, Any], options: dict[str, Any], now: datetime) -> bool:
-    """Last night's length; a night not synced yet (stale) counts as unknown."""
+    """Last night's length; a night not synced yet counts as unknown.
+
+    Strict (is_last_night): an older night shown during the readiness grace
+    period must not pass "slept less than 6 h" for last night.
+    """
     sleep = data.get("sleep") or {}
-    if sleep.get("stale"):
+    if not is_last_night(sleep.get("night"), now):
         return False
     return _in_range(sleep.get("duration_hours"), options)
 
