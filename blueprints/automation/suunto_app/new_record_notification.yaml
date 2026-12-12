@@ -73,9 +73,9 @@ actions:
           {%- if v is none -%}-
           {%- elif unit == 'm' and record == 'farthest_workout' -%}{{ (v / 1000) | round(1) }} km
           {%- elif unit == 'm' -%}{{ v | round(0) | int }} m
-          {%- elif unit == 'min' -%}{{ (v // 60) | int }}:{{ '%02d' % ((v % 60) | round(0) | int) }} h
-          {%- elif unit == 'min/km' -%}{{ v | int }}:{{ '%02d' % (((v - (v | int)) * 60) | round(0) | int) }} /km
-          {%- elif unit == 's' -%}{{ (v | int) | timestamp_custom('%H:%M:%S', false) }}
+          {%- elif unit == 'min' -%}{% set t = v | round(0) | int %}{{ t // 60 }}:{{ '%02d' % (t % 60) }} h
+          {%- elif unit == 'min/km' -%}{% set t = (v * 60) | round(0) | int %}{{ t // 60 }}:{{ '%02d' % (t % 60) }} /km
+          {%- elif unit == 's' -%}{% set t = v | round(0) | int %}{% if t >= 3600 %}{{ t // 3600 }}:{{ '%02d' % (t % 3600 // 60) }}{% else %}{{ t // 60 }}{% endif %}:{{ '%02d' % (t % 60) }}
           {%- elif unit == 'd' -%}{{ v | int }} days
           {%- else -%}{{ v | round(0) | int }} {{ unit }}
           {%- endif -%}
