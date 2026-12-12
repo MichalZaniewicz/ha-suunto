@@ -300,7 +300,16 @@
     },
     "sport_colors_unmatched": {
       "title": "Barvy sportů Suunto: některé řádky neodpovídají žádnému sportu",
-      "description": "Tyto řádky v Nastavit > Obecná nastavení > Barvy sportů účtu **{account}** neodpovídají žádnému sportu: {lines}. Napiš název sportu tak, jak ho ukazují karty, pak dvojtečku a barvu. Známé sporty: {sports}. Upozornění zmizí, jakmile bude odpovídat každý řádek."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Barvy sportů",
+            "description": "Tyto řádky v Nastavit > Obecná nastavení > Barvy sportů účtu **{account}** neodpovídají žádnému sportu: {lines}. Napiš název sportu tak, jak ho ukazují karty, pak dvojtečku a barvu. Známé sporty: {sports}. Upozornění zmizí, jakmile bude odpovídat každý řádek. Oprav je nebo odstraň níže a ulož.",
+            "data": { "sport_colors": "Barvy sportů" }
+          }
+        },
+        "abort": { "no_entry": "Tento účet Suunto už není nastavený." }
+      }
     },
     "stream_failing": {
       "title": "Data Suunto nepřicházejí: {stream}",

@@ -2541,7 +2541,9 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     self.hass,
                     DOMAIN,
                     issue_id,
-                    is_fixable=False,
+                    # The fix edits the option right there (repairs.py).
+                    is_fixable=True,
+                    data={"entry_id": self.config_entry.entry_id},
                     severity=ir.IssueSeverity.WARNING,
                     translation_key="sport_colors_unmatched",
                     translation_placeholders={

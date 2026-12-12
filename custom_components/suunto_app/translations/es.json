@@ -300,7 +300,16 @@
     },
     "sport_colors_unmatched": {
       "title": "Colores de los deportes de Suunto: algunas líneas no coinciden con ningún deporte",
-      "description": "Estas líneas de Configurar > Ajustes generales > Colores de los deportes de **{account}** no coinciden con ningún deporte: {lines}. Escribe el nombre del deporte tal como lo muestran las tarjetas, luego dos puntos y un color. Deportes conocidos: {sports}. Este aviso desaparece cuando todas las líneas coinciden."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Colores de los deportes",
+            "description": "Estas líneas de Configurar > Ajustes generales > Colores de los deportes de **{account}** no coinciden con ningún deporte: {lines}. Escribe el nombre del deporte tal como lo muestran las tarjetas, luego dos puntos y un color. Deportes conocidos: {sports}. Este aviso desaparece cuando todas las líneas coinciden. Corrígelas o elimínalas abajo y guarda.",
+            "data": { "sport_colors": "Colores de los deportes" }
+          }
+        },
+        "abort": { "no_entry": "Esta cuenta de Suunto ya no está configurada." }
+      }
     },
     "stream_failing": {
       "title": "No llegan datos de Suunto: {stream}",

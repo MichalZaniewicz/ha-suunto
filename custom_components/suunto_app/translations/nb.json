@@ -300,7 +300,16 @@
     },
     "sport_colors_unmatched": {
       "title": "Suunto-sportsfarger: noen linjer passer ikke til noen sport",
-      "description": "Disse linjene under Konfigurer > Generelle innstillinger > Sportsfarger for **{account}** passer ikke til noen sport: {lines}. Skriv navnet på sporten slik kortene viser det, deretter et kolon og en farge. Kjente sporter: {sports}. Dette varselet forsvinner når alle linjene passer."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Sportsfarger",
+            "description": "Disse linjene under Konfigurer > Generelle innstillinger > Sportsfarger for **{account}** passer ikke til noen sport: {lines}. Skriv navnet på sporten slik kortene viser det, deretter et kolon og en farge. Kjente sporter: {sports}. Dette varselet forsvinner når alle linjene passer. Rett eller fjern dem nedenfor, og lagre.",
+            "data": { "sport_colors": "Sportsfarger" }
+          }
+        },
+        "abort": { "no_entry": "Denne Suunto-kontoen er ikke lenger satt opp." }
+      }
     },
     "stream_failing": {
       "title": "Suunto-data kommer ikke inn: {stream}",

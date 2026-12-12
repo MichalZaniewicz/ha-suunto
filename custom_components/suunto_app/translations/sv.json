@@ -300,7 +300,16 @@
     },
     "sport_colors_unmatched": {
       "title": "Suunto-sportfärger: vissa rader matchar ingen sport",
-      "description": "De här raderna under Konfigurera > Allmänna inställningar > Sportfärger för **{account}** matchar ingen sport: {lines}. Skriv sportens namn som korten visar det, sedan ett kolon och en färg. Kända sporter: {sports}. Meddelandet försvinner när alla rader matchar."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Sportfärger",
+            "description": "De här raderna under Konfigurera > Allmänna inställningar > Sportfärger för **{account}** matchar ingen sport: {lines}. Skriv sportens namn som korten visar det, sedan ett kolon och en färg. Kända sporter: {sports}. Meddelandet försvinner när alla rader matchar. Rätta eller ta bort dem nedan och spara.",
+            "data": { "sport_colors": "Sportfärger" }
+          }
+        },
+        "abort": { "no_entry": "Det här Suunto-kontot är inte längre konfigurerat." }
+      }
     },
     "stream_failing": {
       "title": "Suunto-data kommer inte in: {stream}",

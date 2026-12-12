@@ -300,7 +300,16 @@
     },
     "sport_colors_unmatched": {
       "title": "Suunnon lajivärit: osa riveistä ei vastaa mitään lajia",
-      "description": "Nämä tilin **{account}** rivit kohdassa Määritä > Yleiset asetukset > Lajien värit eivät vastaa mitään lajia: {lines}. Kirjoita lajin nimi niin kuin kortit sen näyttävät, sitten kaksoispiste ja väri. Tunnetut lajit: {sports}. Tämä ilmoitus häviää, kun jokainen rivi vastaa lajia."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Lajien värit",
+            "description": "Nämä tilin **{account}** rivit kohdassa Määritä > Yleiset asetukset > Lajien värit eivät vastaa mitään lajia: {lines}. Kirjoita lajin nimi niin kuin kortit sen näyttävät, sitten kaksoispiste ja väri. Tunnetut lajit: {sports}. Tämä ilmoitus häviää, kun jokainen rivi vastaa lajia. Korjaa tai poista ne alla ja tallenna.",
+            "data": { "sport_colors": "Lajien värit" }
+          }
+        },
+        "abort": { "no_entry": "Tätä Suunto-tiliä ei ole enää määritetty." }
+      }
     },
     "stream_failing": {
       "title": "Suunto-tietoja ei tule: {stream}",

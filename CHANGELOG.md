@@ -3,6 +3,23 @@
 Notable changes per release. Releases are published on GitHub (HACS reads them);
 beta pre-releases are tagged `X.Y.ZbN`.
 
+## 1.0.43b1
+- **Fix the Sport colours straight from Repairs.** The notice about lines
+  that match no sport now has a Fix button: it opens the whole Sport colours
+  option as text, with the lines that do not work and the known sports
+  above it. Saving reloads the integration and checks the lines again; no
+  trip to Configure > General settings needed.
+- **The calendar link for others** (Configure, `.ics`):
+  - an address with a letter outside plain ASCII in it (a typo, `ą` in
+    place of `a`) answered with an internal error (500) and a traceback in
+    the log; it now answers 404 like any other wrong link;
+  - while the integration reloads, or cannot start because Suunto does not
+    answer, a good link answers "try again later" (503, with Retry-After)
+    instead of 404. Some calendar apps drop a subscription that answers 404;
+  - turning the link off now drops it even when the reload that follows
+    fails. Before, the old token stayed in that case, and turning the link
+    on again brought the old link back instead of a new one.
+
 ## 1.0.42
 - **"Last night" means last night everywhere.** 1.0.41 fixed the AI insight;
   the same older night could still show up as last night in four more

@@ -92,6 +92,15 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: SuuntoAppConfigEntry
 ) -> bool:
     """Set up the integration from a config entry."""
+    # First of all: turning the calendar link off must drop its token even
+    # when the reload that follows fails in its first refresh (Suunto down, a
+    # new password needed) - else turning it on again brought the old link
+    # back. Before the update listener, so a change of the token alone does
+    # not reload. The view is registered here too, so a good link answers
+    # "try again later" (503) instead of 404 while the start keeps failing.
+    _sync_calendar_feed_token(hass, entry)
+    async_register_calendar_feed_view(hass)
+
     # Only the revocable session key is used at runtime; no password is stored.
     client = SportsTrackerClient(
         async_get_clientsession(hass),
@@ -155,8 +164,6 @@ async def async_setup_entry(
         fast=fast, daily=daily, ai=ai, weekly=weekly
     )
     entry.async_on_unload(daily.async_cancel_held_events)
-    # Before the update listener: a change of the token alone must not reload.
-    _sync_calendar_feed_token(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     for runner in (ai, weekly):
         if runner is not None:
@@ -166,8 +173,6 @@ async def async_setup_entry(
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # The "Suunto" tool set for conversation agents (llm_api.py).
     async_setup_llm_api(hass)
-    # The .ics link for others (calendar_feed.py); answers 404 unless on.
-    async_register_calendar_feed_view(hass)
     return True
 
 

@@ -10,7 +10,9 @@ readiness or anything else.
 Only while "Calendar link for others" is on under Configure. The token is a
 random 32-byte secret in the entry's data (CONF_CALENDAR_FEED_TOKEN): no
 login, so the link itself is the key. Turning the option off removes the
-token (the link answers 404); turning it on again makes a new one.
+token (the link answers 404); turning it on again makes a new one. While the
+integration is not loaded (a reload, a failed start) a good link answers 503
+with Retry-After, so a phone keeps the subscription.
 
 Built from the workouts the integration already holds - no request to Suunto,
 so a phone checking the feed every hour never makes it fetch anything.
@@ -189,13 +191,16 @@ def _feed_name(hass: HomeAssistant, entry) -> str:
 
 
 def _entry_for_token(hass: HomeAssistant, token: str):
+    """The entry whose switched-on link this is, loaded or not, or None.
+    Compared as bytes: `compare_digest` on two str raises TypeError when one
+    of them is not ASCII, so a link with a Polish letter in it answered 500."""
+    wanted = token.encode()
     for entry in hass.config_entries.async_entries(DOMAIN):
         stored = entry.data.get(CONF_CALENDAR_FEED_TOKEN)
         if (
             stored
-            and secrets.compare_digest(str(stored), token)
+            and secrets.compare_digest(str(stored).encode(), wanted)
             and entry.options.get(CONF_CALENDAR_FEED_ENABLED)
-            and entry.state is ConfigEntryState.LOADED
         ):
             return entry
     return None
@@ -203,7 +208,8 @@ def _entry_for_token(hass: HomeAssistant, token: str):
 
 class SuuntoCalendarFeedView(HomeAssistantView):
     """The .ics feed. No Home Assistant login: the token in the link is the
-    key, and an unknown or switched-off one gets a plain 404."""
+    key, and an unknown or switched-off one gets a plain 404. A good link
+    while the integration is not loaded gets 503 (try again later)."""
 
     url = URL
     name = f"api:{DOMAIN}:calendar_feed"
@@ -215,6 +221,16 @@ class SuuntoCalendarFeedView(HomeAssistantView):
         entry = _entry_for_token(hass, token) if token else None
         if entry is None:
             return web.Response(status=HTTPStatus.NOT_FOUND, text="Not found")
+        if entry.state is not ConfigEntryState.LOADED:
+            # A good link while the integration reloads, retries its setup
+            # (Suunto not answering) or waits for a new password: "try
+            # later", not "gone" - some calendar apps drop a subscription
+            # that answers 404.
+            return web.Response(
+                status=HTTPStatus.SERVICE_UNAVAILABLE,
+                text="Try again later",
+                headers={"Retry-After": "600"},
+            )
         workouts = (entry.runtime_data.daily.data or {}).get("workouts") or []
         body = build_ics(_feed_name(hass, entry), workout_events(workouts), dt_util.now())
         return web.Response(

@@ -300,7 +300,16 @@
     },
     "sport_colors_unmatched": {
       "title": "Suunto-sportkleuren: sommige regels passen bij geen enkele sport",
-      "description": "Deze regels onder Configureren > Algemene instellingen > Sportkleuren van **{account}** passen bij geen enkele sport: {lines}. Schrijf de naam van de sport zoals de kaarten hem tonen, dan een dubbele punt en een kleur. Bekende sporten: {sports}. Deze melding verdwijnt zodra elke regel past."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Sportkleuren",
+            "description": "Deze regels onder Configureren > Algemene instellingen > Sportkleuren van **{account}** passen bij geen enkele sport: {lines}. Schrijf de naam van de sport zoals de kaarten hem tonen, dan een dubbele punt en een kleur. Bekende sporten: {sports}. Deze melding verdwijnt zodra elke regel past. Verbeter of verwijder ze hieronder en sla op.",
+            "data": { "sport_colors": "Sportkleuren" }
+          }
+        },
+        "abort": { "no_entry": "Dit Suunto-account is niet meer ingesteld." }
+      }
     },
     "stream_failing": {
       "title": "Suunto-gegevens komen niet binnen: {stream}",

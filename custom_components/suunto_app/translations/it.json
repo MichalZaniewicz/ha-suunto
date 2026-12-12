@@ -300,7 +300,16 @@
     },
     "sport_colors_unmatched": {
       "title": "Colori degli sport Suunto: alcune righe non corrispondono a nessuno sport",
-      "description": "Queste righe in Configura > Impostazioni generali > Colori degli sport di **{account}** non corrispondono a nessuno sport: {lines}. Scrivi il nome dello sport come lo mostrano le schede, poi i due punti e un colore. Sport noti: {sports}. Questo avviso scompare quando ogni riga corrisponde."
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Colori degli sport",
+            "description": "Queste righe in Configura > Impostazioni generali > Colori degli sport di **{account}** non corrispondono a nessuno sport: {lines}. Scrivi il nome dello sport come lo mostrano le schede, poi i due punti e un colore. Sport noti: {sports}. Questo avviso scompare quando ogni riga corrisponde. Correggile o rimuovile qui sotto e salva.",
+            "data": { "sport_colors": "Colori degli sport" }
+          }
+        },
+        "abort": { "no_entry": "Questo account Suunto non è più configurato." }
+      }
     },
     "stream_failing": {
       "title": "Dati Suunto non in arrivo: {stream}",
