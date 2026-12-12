@@ -302,7 +302,7 @@
       "title": "Suunto-Sportarten-Farben: manche Zeilen passen zu keiner Sportart",
       "fix_flow": {
         "step": {
-          "init": {
+          "edit": {
             "title": "Sportarten-Farben",
             "description": "Diese Zeilen unter Konfigurieren > Allgemeine Einstellungen > Sportarten-Farben von **{account}** passen zu keiner Sportart: {lines}. Schreibe den Namen der Sportart wie in den Karten, dann einen Doppelpunkt und eine Farbe. Bekannte Sportarten: {sports}. Dieser Hinweis verschwindet, sobald jede Zeile passt. Korrigiere oder entferne sie unten und speichere.",
             "data": { "sport_colors": "Sportarten-Farben" }

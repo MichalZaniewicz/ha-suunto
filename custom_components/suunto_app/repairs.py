@@ -35,6 +35,15 @@ class SuuntoSportColorsRepairFlow(RepairsFlow):
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> dict[str, Any]:
+        # Home Assistant starts a fix flow with the issue's own data
+        # ({"issue_id": ...}) as this step's input, so the form lives in a
+        # step of its own: taking that input as the submitted form saved an
+        # empty option without ever showing it.
+        return await self.async_step_edit()
+
+    async def async_step_edit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         entry = self.hass.config_entries.async_get_entry(self._entry_id)
         if entry is None:
             return self.async_abort(reason="no_entry")
@@ -53,7 +62,7 @@ class SuuntoSportColorsRepairFlow(RepairsFlow):
         for key in ("account", "lines", "sports"):
             placeholders.setdefault(key, "-")
         return self.async_show_form(
-            step_id="init",
+            step_id="edit",
             data_schema=vol.Schema(
                 {
                     vol.Optional(

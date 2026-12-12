@@ -302,7 +302,7 @@
       "title": "Suunto-sportkleuren: sommige regels passen bij geen enkele sport",
       "fix_flow": {
         "step": {
-          "init": {
+          "edit": {
             "title": "Sportkleuren",
             "description": "Deze regels onder Configureren > Algemene instellingen > Sportkleuren van **{account}** passen bij geen enkele sport: {lines}. Schrijf de naam van de sport zoals de kaarten hem tonen, dan een dubbele punt en een kleur. Bekende sporten: {sports}. Deze melding verdwijnt zodra elke regel past. Verbeter of verwijder ze hieronder en sla op.",
             "data": { "sport_colors": "Sportkleuren" }

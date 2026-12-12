@@ -302,7 +302,7 @@
       "title": "Suunto-sportfärger: vissa rader matchar ingen sport",
       "fix_flow": {
         "step": {
-          "init": {
+          "edit": {
             "title": "Sportfärger",
             "description": "De här raderna under Konfigurera > Allmänna inställningar > Sportfärger för **{account}** matchar ingen sport: {lines}. Skriv sportens namn som korten visar det, sedan ett kolon och en färg. Kända sporter: {sports}. Meddelandet försvinner när alla rader matchar. Rätta eller ta bort dem nedan och spara.",
             "data": { "sport_colors": "Sportfärger" }

@@ -302,7 +302,7 @@
       "title": "Kolory dyscyplin Suunto: niektóre linie nie pasują do żadnego sportu",
       "fix_flow": {
         "step": {
-          "init": {
+          "edit": {
             "title": "Kolory dyscyplin",
             "description": "Te linie w Konfiguruj > Ustawienia ogólne > Kolory dyscyplin konta **{account}** nie pasują do żadnego sportu: {lines}. Wpisz nazwę sportu taką jak w kartach, potem dwukropek i kolor. Znane sporty: {sports}. Komunikat zniknie, gdy każda linia będzie pasować. Popraw je lub usuń poniżej i zapisz.",
             "data": { "sport_colors": "Kolory dyscyplin" }

@@ -302,7 +302,7 @@
       "title": "Suunto-sportsfarger: noen linjer passer ikke til noen sport",
       "fix_flow": {
         "step": {
-          "init": {
+          "edit": {
             "title": "Sportsfarger",
             "description": "Disse linjene under Konfigurer > Generelle innstillinger > Sportsfarger for **{account}** passer ikke til noen sport: {lines}. Skriv navnet på sporten slik kortene viser det, deretter et kolon og en farge. Kjente sporter: {sports}. Dette varselet forsvinner når alle linjene passer. Rett eller fjern dem nedenfor, og lagre.",
             "data": { "sport_colors": "Sportsfarger" }

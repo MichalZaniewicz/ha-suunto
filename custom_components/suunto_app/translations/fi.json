@@ -302,7 +302,7 @@
       "title": "Suunnon lajivärit: osa riveistä ei vastaa mitään lajia",
       "fix_flow": {
         "step": {
-          "init": {
+          "edit": {
             "title": "Lajien värit",
             "description": "Nämä tilin **{account}** rivit kohdassa Määritä > Yleiset asetukset > Lajien värit eivät vastaa mitään lajia: {lines}. Kirjoita lajin nimi niin kuin kortit sen näyttävät, sitten kaksoispiste ja väri. Tunnetut lajit: {sports}. Tämä ilmoitus häviää, kun jokainen rivi vastaa lajia. Korjaa tai poista ne alla ja tallenna.",
             "data": { "sport_colors": "Lajien värit" }

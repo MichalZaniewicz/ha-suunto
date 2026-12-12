@@ -3,6 +3,13 @@
 Notable changes per release. Releases are published on GitHub (HACS reads them);
 beta pre-releases are tagged `X.Y.ZbN`.
 
+## 1.0.43b2
+- **The Sport colours Fix button shows its form.** In 1.0.43b1 it saved an
+  empty Sport colours option right away, without showing the form, because
+  Home Assistant starts a fix with the notice's own data and the flow took
+  that for a submitted form. The form now opens, and only Save writes the
+  option.
+
 ## 1.0.43b1
 - **Fix the Sport colours straight from Repairs.** The notice about lines
   that match no sport now has a Fix button: it opens the whole Sport colours

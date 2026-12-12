@@ -302,7 +302,7 @@
       "title": "Colores de los deportes de Suunto: algunas líneas no coinciden con ningún deporte",
       "fix_flow": {
         "step": {
-          "init": {
+          "edit": {
             "title": "Colores de los deportes",
             "description": "Estas líneas de Configurar > Ajustes generales > Colores de los deportes de **{account}** no coinciden con ningún deporte: {lines}. Escribe el nombre del deporte tal como lo muestran las tarjetas, luego dos puntos y un color. Deportes conocidos: {sports}. Este aviso desaparece cuando todas las líneas coinciden. Corrígelas o elimínalas abajo y guarda.",
             "data": { "sport_colors": "Colores de los deportes" }

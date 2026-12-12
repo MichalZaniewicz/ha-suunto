@@ -302,7 +302,7 @@
       "title": "Suunto sport colours: some lines match no sport",
       "fix_flow": {
         "step": {
-          "init": {
+          "edit": {
             "title": "Sport colours",
             "description": "These lines under Configure > General settings > Sport colours of **{account}** match no sport: {lines}. Write the sport's name as the cards show it, then a colon and a colour. Known sports: {sports}. This notice disappears once every line matches. Fix or remove them below and save.",
             "data": { "sport_colors": "Sport colours" }
