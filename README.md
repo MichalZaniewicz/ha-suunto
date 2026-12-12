@@ -38,7 +38,7 @@ which silently removes any <img> placed inside it. -->
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/MichalZaniewicz/ha-suunto/main/docs/readme/stats.svg" alt="106 sensors, 12 blueprints, 68 cards, 15 languages, 0 partner keys" width="100%">
+  <img src="https://raw.githubusercontent.com/MichalZaniewicz/ha-suunto/main/docs/readme/stats.svg" alt="106 sensors, 13 blueprints, 68 cards, 15 languages, 0 partner keys" width="100%">
 </p>
 
 ## What it does

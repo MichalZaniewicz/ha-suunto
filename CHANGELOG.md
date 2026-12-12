@@ -3,7 +3,7 @@
 Notable changes per release. Releases are published on GitHub (HACS reads them);
 beta pre-releases are tagged `X.Y.ZbN`.
 
-## 1.0.43b3
+## 1.0.43
 - **New personal record: an event, a trigger and a blueprint.** When a
   workout from the last 7 days beats one of your records (farthest, longest,
   hardest, biggest climb, fastest pace, longest streak, or a best effort
@@ -31,15 +31,6 @@ beta pre-releases are tagged `X.Y.ZbN`.
 - **Tidier device page.** *Last sync* moves to Diagnostic and the two
   automatic AI switches to Configuration, so the main list holds your data.
   Entity ids and automations do not change.
-
-## 1.0.43b2
-- **The Sport colours Fix button shows its form.** In 1.0.43b1 it saved an
-  empty Sport colours option right away, without showing the form, because
-  Home Assistant starts a fix with the notice's own data and the flow took
-  that for a submitted form. The form now opens, and only Save writes the
-  option.
-
-## 1.0.43b1
 - **Fix the Sport colours straight from Repairs.** The notice about lines
   that match no sport now has a Fix button: it opens the whole Sport colours
   option as text, with the lines that do not work and the known sports
