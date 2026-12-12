@@ -7,6 +7,7 @@ from typing import Any
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import SuuntoAppConfigEntry, suunto_device_info
@@ -44,6 +45,8 @@ class SuuntoAiInsightSwitch(SwitchEntity):
 
     _attr_has_entity_name = True
     _attr_translation_key = "ai_insight_enabled"
+    # A setting, not a reading: the device page's Configuration section.
+    _attr_entity_category = EntityCategory.CONFIG
     _attr_should_poll = False
 
     def __init__(self, insight: SuuntoAiInsight, entry: SuuntoAppConfigEntry) -> None:
@@ -75,6 +78,8 @@ class SuuntoAiWeeklySwitch(SwitchEntity):
 
     _attr_has_entity_name = True
     _attr_translation_key = "ai_weekly_enabled"
+    # A setting, not a reading: the device page's Configuration section.
+    _attr_entity_category = EntityCategory.CONFIG
     _attr_should_poll = False
 
     def __init__(self, weekly: SuuntoAiWeekly, entry: SuuntoAppConfigEntry) -> None:

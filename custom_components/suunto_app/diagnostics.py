@@ -6,7 +6,8 @@ is redacted: the e-mail, the session key, the calendar link's secret, the GPS
 start points, body data and your own notes for the AI. What is left says what
 broke: versions, settings, how each coordinator and each data stream is
 doing (health.py), the open Repairs notices, the stored history and the AI
-runners, plus the data the sensors are built from.
+runners, how many requests went to Suunto, plus the data the sensors are
+built from.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 
 from . import SuuntoAppConfigEntry
 from .const import CONF_AI_CONTEXT, CONF_CALENDAR_FEED_TOKEN, DOMAIN
@@ -50,6 +52,23 @@ def _coordinator(coordinator: Any) -> dict[str, Any]:
         "last_update_success": coordinator.last_update_success,
         "update_interval_seconds": interval.total_seconds() if interval else None,
         "last_exception": f"{type(error).__name__}: {error}" if error else None,
+    }
+
+
+def _requests(daily: Any) -> dict[str, Any]:
+    """Suunto requests sent since the entry was loaded, and the polling state."""
+    client = getattr(daily, "_client", None)
+    counts = dict(getattr(client, "request_counts", None) or {})
+    since = getattr(client, "counting_since", None)
+    hours = (dt_util.utcnow() - since).total_seconds() / 3600 if since else None
+    total = sum(counts.values())
+    return {
+        "since": _iso(since),
+        "total": total,
+        "per_day": round(total * 24 / hours) if hours and hours >= 1 else None,
+        "by_endpoint": counts,
+        "workouts_full_at": _iso(getattr(daily, "_workouts_full_at", None)),
+        "lifetime_stats_at": _iso(getattr(daily, "_stats_at", None)),
     }
 
 
@@ -101,6 +120,7 @@ async def async_get_config_entry_diagnostics(
             "live": _coordinator(runtime.fast),
         },
         "stream_health": daily.health.snapshot(),
+        "requests": _requests(daily),
         "open_repair_issues": issues,
         "history_store": {
             "deep_scan_at": _iso(getattr(daily, "_seeded_at", None)),

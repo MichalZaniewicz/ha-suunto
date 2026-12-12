@@ -264,6 +264,14 @@
           }
         }
       },
+      "record": {
+        "name": "Personal record",
+        "state_attributes": {
+          "event_type": {
+            "state": { "new_record": "New record" }
+          }
+        }
+      },
       "woke_up": {
         "name": "Morning",
         "state_attributes": {
@@ -348,6 +356,17 @@
         "sun": "Sunday"
       }
     },
+    "record_kind": {
+      "options": {
+        "farthest_workout": "Farthest workout",
+        "longest_workout": "Longest workout",
+        "hardest_workout": "Hardest workout (TSS)",
+        "biggest_climb": "Biggest climb",
+        "fastest_pace": "Fastest pace",
+        "longest_streak": "Longest streak",
+        "best_effort": "Best time over a distance (1 km to marathon)"
+      }
+    },
     "commute_filter": {
       "options": {
         "any": "Include commutes",
@@ -430,6 +449,24 @@
         "readiness_below": {
           "name": "Readiness below",
           "description": "Only when readiness is below this value."
+        }
+      }
+    },
+    "new_record": {
+      "name": "New personal record",
+      "description": "Triggers when a recent workout breaks one of your personal records: an all-time record or a best time over a standard distance. Only an improvement on a record already known counts.",
+      "fields": {
+        "config_entry": {
+          "name": "Account",
+          "description": "Only this Suunto account. Leave empty for any account."
+        },
+        "record": {
+          "name": "Record",
+          "description": "Only these records. Leave empty for any record."
+        },
+        "activity": {
+          "name": "Sport",
+          "description": "Only these sports. Leave empty for any sport."
         }
       }
     },

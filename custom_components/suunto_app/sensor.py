@@ -624,6 +624,9 @@ SENSORS: tuple[SuuntoAppSensorDescription, ...] = (
         key="last_sync",
         translation_key="last_sync",
         device_class=SensorDeviceClass.TIMESTAMP,
+        # About the watch link, not the athlete: the device page's
+        # Diagnostic section, left out of auto-generated dashboards.
+        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=_section("sync", "last_sync"),
         attributes_fn=_attrs_except("sync", "last_sync"),
     ),

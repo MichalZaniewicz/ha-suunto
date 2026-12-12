@@ -1,0 +1,93 @@
+blueprint:
+  name: "Suunto: New Personal Record"
+  description: >
+    Runs an action - typically "Send a notification" to your phone, or a
+    message on a speaker - whenever a recent workout breaks one of your
+    personal records (`suunto_app_new_record`): the farthest, longest or
+    hardest workout, the biggest climb, the fastest pace, the longest streak,
+    or a best time over 1 km, 5 km, 10 km, a half or a full marathon. Only an
+    improvement on a record that was already known counts.
+
+
+    Inside your chosen action, use `{{ record_summary }}` for the ready-made
+    line ("New record! Farthest workout: 84.2 km (was 80.1 km), Cycling"), or
+    the fields directly, e.g. `{{ trigger.event.data.record }}`,
+    `{{ trigger.event.data.value }}` and `{{ trigger.event.data.previous }}`.
+  domain: automation
+  source_url: https://github.com/MichalZaniewicz/ha-suunto/blob/main/blueprints/automation/suunto_app/new_record_notification.yaml
+  input:
+    records:
+      name: Records
+      description: Only these records. Leave empty for any record.
+      default: []
+      selector:
+        select:
+          multiple: true
+          options:
+            - label: Farthest workout
+              value: farthest_workout
+            - label: Longest workout
+              value: longest_workout
+            - label: Hardest workout (TSS)
+              value: hardest_workout
+            - label: Biggest climb
+              value: biggest_climb
+            - label: Fastest pace
+              value: fastest_pace
+            - label: Longest streak
+              value: longest_streak
+            - label: Best time over a distance (1 km to marathon)
+              value: best_effort
+    notify_action:
+      name: Notification action
+      description: The action to run for each new record.
+      selector:
+        action: {}
+
+variables:
+  wanted_records: !input records
+
+triggers:
+  - trigger: event
+    event_type: suunto_app_new_record
+
+conditions:
+  - condition: template
+    value_template: >-
+      {{ not wanted_records or trigger.event.data.record in wanted_records }}
+
+actions:
+  - variables:
+      record_summary: >-
+        {% set d = trigger.event.data %}
+        {% set names = {
+          'farthest_workout': 'Farthest workout',
+          'longest_workout': 'Longest workout',
+          'hardest_workout': 'Hardest workout',
+          'biggest_climb': 'Biggest climb',
+          'fastest_pace': 'Fastest pace',
+          'longest_streak': 'Longest streak'} %}
+        {% set distances = {'1k': '1 km', '5k': '5 km', '10k': '10 km',
+          'half_marathon': 'half marathon', 'marathon': 'marathon'} %}
+        {% macro show(v, unit, record) -%}
+          {%- if v is none -%}-
+          {%- elif unit == 'm' and record == 'farthest_workout' -%}{{ (v / 1000) | round(1) }} km
+          {%- elif unit == 'm' -%}{{ v | round(0) | int }} m
+          {%- elif unit == 'min' -%}{{ (v // 60) | int }}:{{ '%02d' % ((v % 60) | round(0) | int) }} h
+          {%- elif unit == 'min/km' -%}{{ v | int }}:{{ '%02d' % (((v - (v | int)) * 60) | round(0) | int) }} /km
+          {%- elif unit == 's' -%}{{ (v | int) | timestamp_custom('%H:%M:%S', false) }}
+          {%- elif unit == 'd' -%}{{ v | int }} days
+          {%- else -%}{{ v | round(0) | int }} {{ unit }}
+          {%- endif -%}
+        {%- endmacro %}
+        {% if d.record == 'best_effort' %}
+          {% set name = 'Best ' ~ distances.get(d.distance, d.distance) %}
+        {% else %}
+          {% set name = names.get(d.record, d.record) %}
+        {% endif %}
+        New record! {{ name }}: {{ show(d.value, d.unit, d.record) }}
+        {%- if d.previous is not none %} (was {{ show(d.previous, d.unit, d.record) }}){% endif %}
+        {%- if d.activity and d.record != 'longest_streak' %}, {{ d.activity }}{% endif %}
+  - sequence: !input notify_action
+
+mode: queued

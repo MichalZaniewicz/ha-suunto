@@ -264,6 +264,14 @@
           }
         }
       },
+      "record": {
+        "name": "Recorde pessoal",
+        "state_attributes": {
+          "event_type": {
+            "state": { "new_record": "Novo recorde" }
+          }
+        }
+      },
       "woke_up": {
         "name": "Manhã",
         "state_attributes": {
@@ -348,6 +356,17 @@
         "sun": "Domingo"
       }
     },
+    "record_kind": {
+      "options": {
+        "farthest_workout": "Maior distância",
+        "longest_workout": "Maior duração",
+        "hardest_workout": "Treino mais duro (TSS)",
+        "biggest_climb": "Maior subida",
+        "fastest_pace": "Ritmo mais rápido",
+        "longest_streak": "Maior sequência",
+        "best_effort": "Melhor tempo numa distância (de 1 km à maratona)"
+      }
+    },
     "commute_filter": {
       "options": {
         "any": "Com deslocações",
@@ -430,6 +449,24 @@
         "readiness_below": {
           "name": "Prontidão abaixo de",
           "description": "Só quando a prontidão está abaixo deste valor."
+        }
+      }
+    },
+    "new_record": {
+      "name": "Novo recorde pessoal",
+      "description": "É acionado quando um treino recente bate um dos seus recordes pessoais: um recorde absoluto ou um melhor tempo numa distância padrão. Só conta a melhoria de um recorde já conhecido.",
+      "fields": {
+        "config_entry": {
+          "name": "Conta",
+          "description": "Só esta conta Suunto. Vazio para qualquer conta."
+        },
+        "record": {
+          "name": "Recorde",
+          "description": "Só estes recordes. Deixe vazio para qualquer recorde."
+        },
+        "activity": {
+          "name": "Desporto",
+          "description": "Só estes desportos. Vazio para qualquer desporto."
         }
       }
     },

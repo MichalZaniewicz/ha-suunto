@@ -3,6 +3,35 @@
 Notable changes per release. Releases are published on GitHub (HACS reads them);
 beta pre-releases are tagged `X.Y.ZbN`.
 
+## 1.0.43b3
+- **New personal record: an event, a trigger and a blueprint.** When a
+  workout from the last 7 days beats one of your records (farthest, longest,
+  hardest, biggest climb, fastest pace, longest streak, or a best effort
+  over 1 km, 5 km, 10 km, a half or a full marathon), Home Assistant gets a
+  `suunto_app_new_record` event with the record, the new value and the old
+  one. It shows in the logbook ("Cycling: farthest workout 84.2 km (was 80.1
+  km)"), as a new *Personal record* event entity, as a *New personal record*
+  trigger in the automation editor (filter by record and sport), and the
+  `suunto_app_new_workout` event now lists the records that workout broke.
+  A fresh install, a first best effort over a distance, or an older workout
+  found by the weekly history scan announce nothing. New blueprint *New
+  Personal Record* (13 blueprints).
+- **Fewer requests to Suunto**, same data:
+  - the hourly poll fetches workouts from the last 7 days only (one page);
+    the whole 90-day window comes every 6 hours, after a start and on Sync
+    now, and the workouts in between are held as before;
+  - the lifetime totals are fetched when a new workout arrives (and once
+    more an hour later, as Suunto can update them late), otherwise every 6
+    hours. A failed fetch keeps the last totals instead of blanking them;
+  - between 23:00 and 4:00 the live poll runs at most once an hour and the
+    hourly one at most every 3 hours. The first poll after midnight always
+    runs (today's steps start over), and Sync now always fetches;
+  - diagnostics show how many requests went to Suunto since the start, per
+    endpoint, with an estimate per day.
+- **Tidier device page.** *Last sync* moves to Diagnostic and the two
+  automatic AI switches to Configuration, so the main list holds your data.
+  Entity ids and automations do not change.
+
 ## 1.0.43b2
 - **The Sport colours Fix button shows its form.** In 1.0.43b1 it saved an
   empty Sport colours option right away, without showing the form, because

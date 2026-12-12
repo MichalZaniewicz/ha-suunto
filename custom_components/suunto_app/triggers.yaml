@@ -100,6 +100,53 @@ woke_up:
           step: 1
           mode: slider
 
+new_record:
+  fields:
+    config_entry: *config_entry
+    record:
+      required: false
+      selector:
+        select:
+          multiple: true
+          translation_key: record_kind
+          options:
+            - farthest_workout
+            - longest_workout
+            - hardest_workout
+            - biggest_climb
+            - fastest_pace
+            - longest_streak
+            - best_effort
+    activity:
+      required: false
+      selector:
+        select:
+          multiple: true
+          custom_value: true
+          sort: true
+          options:
+            - Walking
+            - Running
+            - Trail running
+            - Treadmill running
+            - Cycling
+            - Mountain biking
+            - Indoor cycling
+            - Hiking
+            - Trekking
+            - Nordic walking
+            - Swimming
+            - Gym
+            - Strength training
+            - Yoga
+            - Cross-country skiing
+            - Alpine skiing
+            - Snowboarding
+            - Paddling
+            - Rowing
+            - Kayaking
+            - Climbing
+
 ai_report:
   fields:
     config_entry: *config_entry

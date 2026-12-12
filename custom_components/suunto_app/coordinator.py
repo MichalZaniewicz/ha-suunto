@@ -41,6 +41,7 @@ from .const import (
     DEEP_SCAN_REFRESH_DAYS,
     DOMAIN,
     PROFILE_REFRESH_HOURS,
+    EVENT_NEW_RECORD,
     EVENT_NEW_WORKOUT,
     EVENT_WOKE_UP,
     FORECAST_DAYS,
@@ -50,18 +51,24 @@ from .const import (
     AWAKE_MIN_STEPS,
     EARLIEST_WAKE_HOUR,
     NEW_WORKOUT_MAX_AGE_DAYS,
+    NIGHT_PAUSE_DAILY_GAP_MINUTES,
+    NIGHT_PAUSE_FAST_GAP_MINUTES,
+    NIGHT_PAUSE_START_HOUR,
     RECENT_WORKOUTS_LIMIT,
     RECOVERY_LOOKBACK_DAYS,
     RECOVERY_TIME_CAP_S,
     SLEEP_LOOKBACK_DAYS,
     STANDARD_DISTANCES_M,
     STATS_LOOKBACK_DAYS,
+    STATS_REFRESH_HOURS,
     STRESS_SAMPLE_MINUTES,
     STRESS_STATES,
     SYNC_STALE_HOURS,
     FITNESS_LOOKBACK_DAYS,
     WORKOUT_CACHE_GRACE_HOURS,
+    WORKOUTS_FULL_REFRESH_HOURS,
     WORKOUTS_LOOKBACK_DAYS,
+    WORKOUTS_RECENT_DAYS,
     activity_name,
 )
 
@@ -1396,6 +1403,82 @@ def _merge_records(
     return merged
 
 
+# Record field -> (whether bigger is better, unit of its value) for
+# _broken_records. Values are as _records_snapshot holds them.
+_RECORD_FIELDS: dict[str, tuple[bool, str]] = {
+    "farthest_workout": (True, "m"),
+    "longest_workout": (True, "min"),
+    "hardest_workout": (True, "TSS"),
+    "biggest_climb": (True, "m"),
+    "fastest_pace": (False, "min/km"),
+}
+
+
+def _iso(value: Any) -> Any:
+    return value.isoformat() if isinstance(value, datetime) else value
+
+
+def _broken_records(
+    records_before: dict[str, Any] | None,
+    records_after: dict[str, Any] | None,
+    efforts_before: dict[str, dict[str, Any]],
+    efforts_after: dict[str, dict[str, Any]],
+    recent: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """The personal records recent workouts just broke (pure).
+
+    ``recent`` maps the key of every workout that started within
+    NEW_WORKOUT_MAX_AGE_DAYS to its normalized workout. A record counts only
+    when its new holder is one of them AND it beats a value that was already
+    known: a fresh install, a first best effort over a distance or a first
+    foot workout's pace announce nothing, and neither does a deep rescan that
+    finds an older workout (not recent) or drops a deleted one (worse, not
+    better). Once announced, the record is in ``*_before`` next cycle, so it
+    is never announced twice. JSON-ready (the event may be held in the Store).
+    """
+    before = records_before or {}
+    after = records_after or {}
+    broken: list[dict[str, Any]] = []
+
+    def _entry(kind: str, new: dict[str, Any], old_value: Any, unit: str) -> dict[str, Any]:
+        workout = recent.get(new.get("key")) or {}
+        return {
+            "record": kind,
+            "value": new["value"],
+            "previous": old_value,
+            "unit": unit,
+            "key": new.get("key"),
+            "activity": new.get("activity") or workout.get("activity"),
+            "start_time": _iso(new.get("start_time") or workout.get("start_time")),
+        }
+
+    for field, (bigger_is_better, unit) in _RECORD_FIELDS.items():
+        old, new = before.get(field), after.get(field)
+        if not old or not new or new.get("key") not in recent:
+            continue
+        if (new["value"] > old["value"]) if bigger_is_better else (new["value"] < old["value"]):
+            broken.append(_entry(field, new, old["value"], unit))
+
+    # A streak has no holder workout: the newest recent workout extended it.
+    old_streak, new_streak = before.get("longest_streak_days"), after.get("longest_streak_days")
+    if old_streak and new_streak and new_streak > old_streak and recent:
+        newest = max(
+            recent.values(),
+            key=lambda w: w.get("start_time") or datetime.min.replace(tzinfo=timezone.utc),
+        )
+        broken.append(
+            _entry("longest_streak", {"value": new_streak, "key": newest.get("key")}, old_streak, "d")
+        )
+
+    for distance in STANDARD_DISTANCES_M:
+        old, new = efforts_before.get(distance), efforts_after.get(distance)
+        if not old or not new or new.get("key") not in recent:
+            continue
+        if new["value"] < old["value"]:
+            broken.append({**_entry("best_effort", new, old["value"], "s"), "distance": distance})
+    return broken
+
+
 def _workouts_since(workouts: list[dict[str, Any]], since: date) -> list[dict[str, Any]]:
     """Normalized workouts whose LOCAL start date is on/after ``since``.
 
@@ -1719,6 +1802,61 @@ def _decode_store(value: Any) -> Any:
     return value
 
 
+def _night_pause(
+    now_local: datetime, last_local: datetime | None, gap_minutes: int
+) -> bool:
+    """True when this poll can be skipped for the night pause.
+
+    Only between NIGHT_PAUSE_START_HOUR and EARLIEST_WAKE_HOUR (local), only
+    when the last fetch was on the same local date (so the first poll after
+    midnight always fetches: the daily totals start over), and only while the
+    last fetch is less than ``gap_minutes`` old. Both times are local.
+    """
+    if last_local is None:
+        return False
+    hour = now_local.hour
+    if EARLIEST_WAKE_HOUR <= hour < NIGHT_PAUSE_START_HOUR:
+        return False
+    if now_local.date() != last_local.date():
+        return False
+    return now_local - last_local < timedelta(minutes=gap_minutes)
+
+
+def _workouts_full_due(
+    now: datetime, full_at: datetime | None, cache_empty: bool, force: bool
+) -> bool:
+    """Whether this cycle fetches the whole workouts window, not just the
+    newest WORKOUTS_RECENT_DAYS: on a forced sync, while the cache is empty
+    (first cycle after a start), and every WORKOUTS_FULL_REFRESH_HOURS."""
+    return (
+        force
+        or cache_empty
+        or full_at is None
+        or now - full_at >= timedelta(hours=WORKOUTS_FULL_REFRESH_HOURS)
+    )
+
+
+def _stats_due(
+    now: datetime,
+    fetched_at: datetime | None,
+    have_stats: bool,
+    new_keys: bool,
+    recheck: bool,
+    force: bool,
+) -> bool:
+    """Whether the lifetime totals are fetched this cycle: when none are held,
+    when a new workout arrived (and once more the cycle after, as the totals
+    can lag behind the list), on a forced sync, and every STATS_REFRESH_HOURS."""
+    return (
+        force
+        or not have_stats
+        or new_keys
+        or recheck
+        or fetched_at is None
+        or now - fetched_at >= timedelta(hours=STATS_REFRESH_HOURS)
+    )
+
+
 def _since_ms(now: datetime, days: int) -> int:
     """Epoch-milliseconds cutoff ``days`` before ``now``."""
     return int((now - timedelta(days=days)).timestamp() * 1000)
@@ -1766,6 +1904,10 @@ class SuuntoActivityCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._profile_fetched_at: datetime | None = None
         # Targets set in the Suunto app (see _profile_goals), from the same fetch.
         self._goals: dict[str, Any] | None = None
+        # Last successful activity fetch, for the night pause (_night_pause),
+        # and a one-shot flag that skips the pause (the Sync now button).
+        self._fetched_at: datetime | None = None
+        self.force_next = False
         # Per-stream success/failure record (health.py); __init__.py hands both
         # coordinators of an entry the same instance.
         self.health = StreamHealth()
@@ -1832,7 +1974,19 @@ class SuuntoActivityCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch only the 24/7 activity stream (cheap, changes minute-to-minute)."""
-        since = _since_ms(dt_util.utcnow(), ACTIVITY_LOOKBACK_DAYS)
+        now = dt_util.utcnow()
+        force, self.force_next = self.force_next, False
+        if (
+            not force
+            and self.data is not None
+            and _night_pause(
+                dt_util.as_local(now),
+                dt_util.as_local(self._fetched_at) if self._fetched_at else None,
+                NIGHT_PAUSE_FAST_GAP_MINUTES,
+            )
+        ):
+            return self.data
+        since = _since_ms(now, ACTIVITY_LOOKBACK_DAYS)
         try:
             activity = await self._client.async_get_wellness("activity", since)
         except SuuntoAppAuthError as err:
@@ -1850,6 +2004,7 @@ class SuuntoActivityCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 dt_util.now(),
             )
         self._apply_daily_floor(normalized)
+        self._fetched_at = now
         return {"activity": normalized, "profile": self._profile, "goals": self._goals}
 
 
@@ -1993,6 +2148,18 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # reused to tell a finished night from a brief wake (steps after the
         # wake time). None until the first successful fetch.
         self._last_activity: list[dict[str, Any]] | None = None
+        # Fewer requests: when the whole workouts window and the lifetime
+        # totals were last fetched (see _workouts_full_due / _stats_due), the
+        # held totals, the workout keys they were fetched for, and whether to
+        # fetch them once more after a new workout. Plus the night pause and
+        # the one-shot flag of the Sync now button, as on the live coordinator.
+        self._workouts_full_at: datetime | None = None
+        self._stats_raw: dict[str, Any] = {}
+        self._stats_at: datetime | None = None
+        self._stats_keys: set[str] = set()
+        self._stats_recheck = False
+        self._fetched_at: datetime | None = None
+        self.force_next = False
         # Newest data time seen across the streams (see _newest_data_time).
         # Only moves forward, so one short, eventually-consistent export cannot
         # make the watch look unsynced.
@@ -2001,20 +2168,40 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_update_data(self) -> dict[str, Any]:
         """Fetch history streams + workouts and build the daily-metrics payload."""
         now = dt_util.utcnow()
+        force, self.force_next = self.force_next, False
+        if (
+            not force
+            and self.data is not None
+            and _night_pause(
+                dt_util.as_local(now),
+                dt_util.as_local(self._fetched_at) if self._fetched_at else None,
+                NIGHT_PAUSE_DAILY_GAP_MINUTES,
+            )
+        ):
+            return self.data
         if not self._store_loaded:
             self._store_loaded = True
             await self._async_load_store()
 
         # Fetch the independent endpoints concurrently. return_exceptions keeps a
         # single flaky stream from blanking everything: a failed stream falls
-        # back to empty while the others still update.
+        # back to empty while the others still update. Workouts: only the
+        # newest WORKOUTS_RECENT_DAYS unless the whole window is due; the cache
+        # in _merge_workouts holds the older ones in between.
+        full_workouts = _workouts_full_due(
+            now, self._workouts_full_at, not self._workout_cache, force
+        )
         labels = ("sleep", "recovery", "workouts")
         results = await asyncio.gather(
             self._client.async_get_wellness("sleep", _since_ms(now, SLEEP_LOOKBACK_DAYS)),
             self._client.async_get_wellness(
                 "recovery", _since_hour_ms(now, RECOVERY_LOOKBACK_DAYS)
             ),
-            self._client.async_get_workouts(_since_ms(now, WORKOUTS_LOOKBACK_DAYS)),
+            self._client.async_get_workouts(
+                _since_ms(
+                    now, WORKOUTS_LOOKBACK_DAYS if full_workouts else WORKOUTS_RECENT_DAYS
+                )
+            ),
             return_exceptions=True,
         )
 
@@ -2038,8 +2225,13 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         if errors == len(labels):
             self._update_stream_issues(now)
             raise UpdateFailed("All Suunto endpoints failed this cycle")
+        self._fetched_at = now
 
         sleep, recovery, workouts = data["sleep"], data["recovery"], data["workouts"]
+        if full_workouts and workouts:
+            # An empty answer is more likely a flaky fetch than an account with
+            # no workouts in 90 days: then the whole window is tried again.
+            self._workouts_full_at = now
         if sleep:
             self._last_good_sleep = sleep
         else:
@@ -2056,16 +2248,32 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         workouts = self._merge_workouts(workouts, now)
 
         # Lifetime stats - username comes from a workout record so a cached
-        # session (no fresh login) still works.
-        stats: dict[str, Any] = {}
+        # session (no fresh login) still works. Only fetched when due
+        # (_stats_due); otherwise, and after a failed fetch, the held totals.
+        keys_now = {w["key"] for w in workouts if w.get("key")}
+        new_keys = bool(keys_now - self._stats_keys) and bool(self._stats_keys)
         username = workouts[0].get("username") if workouts else None
-        if username:
+        if username and _stats_due(
+            now,
+            self._stats_at,
+            bool(self._stats_raw),
+            new_keys,
+            self._stats_recheck,
+            force,
+        ):
             try:
-                stats = await self._client.async_get_stats(username)
+                self._stats_raw = await self._client.async_get_stats(username)
                 self.health.ok("stats", now)
+                self._stats_at = now
+                self._stats_keys = keys_now
+                # The totals can lag behind the workouts list: once more next cycle.
+                self._stats_recheck = new_keys
+            except SuuntoAppAuthError as err:
+                raise ConfigEntryAuthFailed(str(err)) from err
             except SuuntoAppError as err:
                 _LOGGER.debug("Stats fetch failed (non-fatal): %s", err)
                 self.health.failed("stats", err, now)
+        stats = self._stats_raw
 
         # Counts are filtered explicitly: the fetch window is 90 days (needed for
         # the training-load model), so len(workouts) is NOT a 30-day count.
@@ -2153,6 +2361,9 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # Hourly long-term statistics for the fast-changing metrics. Auxiliary:
         # an import hiccup must never blank the normal data update (but a real
         # auth failure still surfaces for the reauth flow).
+        # The best efforts as they stood before this cycle's /data fetches
+        # (inside the statistics import) could improve them: see _broken_records.
+        efforts_before = dict(self._best_efforts)
         try:
             await self._async_update_statistics(
                 workouts=workouts,
@@ -2232,8 +2443,6 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         ):
             sleep_norm["finished"] = False
 
-        # Let automations react to a finished workout without polling a sensor.
-        self._fire_new_workout_events(norm_workouts)
         self._fire_woke_up_event(sleep_norm, baseline)
 
         # The deep history scan (_async_deep_scan): when nothing is stored yet,
@@ -2285,6 +2494,7 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # A fresh scan REPLACES what was held, so a record from a workout
         # deleted in the app does not outlive the next rescan.
         current_records = _records_snapshot(norm_workouts)
+        records_before = self._last_records
         if deep_norm is not None:
             self._last_records = _merge_records(
                 _records_snapshot(deep_norm), current_records
@@ -2339,6 +2549,32 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._records_year = None
             self._last_records_year = None
             self._year_workouts_cache = {}
+
+        # Personal records the recent workouts just broke, then the events:
+        # each new workout lists the records it broke, and every record gets
+        # its own event too (after the workout's, so a notification can tell
+        # the story in order).
+        record_cutoff = now - timedelta(days=NEW_WORKOUT_MAX_AGE_DAYS)
+        broken = _broken_records(
+            records_before,
+            self._last_records,
+            efforts_before,
+            self._best_efforts,
+            {
+                w["key"]: w
+                for w in norm_workouts
+                if w.get("key") and w.get("start_time") and w["start_time"] >= record_cutoff
+            },
+        )
+        records_by_key: dict[str, list[str]] = defaultdict(list)
+        for record in broken:
+            name = record["record"]
+            if record.get("distance"):
+                name = f"{name}_{record['distance']}"
+            records_by_key[record["key"]].append(name)
+        # Let automations react to a finished workout without polling a sensor.
+        self._fire_new_workout_events(norm_workouts, records_by_key)
+        self._fire_record_events(broken)
 
         # Lap splits for the last workout only (from the cache
         # _async_update_statistics just populated). Built as a shallow copy
@@ -2868,7 +3104,11 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self._norm_cache = cache
         return normalized
 
-    def _fire_new_workout_events(self, workouts: list[dict[str, Any]]) -> None:
+    def _fire_new_workout_events(
+        self,
+        workouts: list[dict[str, Any]],
+        records_by_key: dict[str, list[str]] | None = None,
+    ) -> None:
         """Fire ``suunto_app_new_workout`` for every not-yet-seen workout.
 
         The first call on a fresh install only seeds the known-key set, because
@@ -2932,6 +3172,10 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "tags": workout.get("tags"),
                     # Route rankings ("Fastest time on this route"...).
                     "achievement_count": len(workout.get("achievements") or []),
+                    # Personal records this workout broke ("farthest_workout",
+                    # "best_effort_5k"...), each also announced on its own as
+                    # suunto_app_new_record.
+                    "records": list((records_by_key or {}).get(workout.get("key"), [])),
                 },
             )
         _LOGGER.debug(
@@ -2939,6 +3183,13 @@ class SuuntoDailyCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             announced,
             len(new_keys),
         )
+
+    def _fire_record_events(self, broken: list[dict[str, Any]]) -> None:
+        """Fire ``suunto_app_new_record`` once per record in ``broken``
+        (see _broken_records), oldest workout first."""
+        entry_id = self.config_entry.entry_id if self.config_entry else None
+        for record in sorted(broken, key=lambda r: r.get("start_time") or ""):
+            self.async_fire_event(EVENT_NEW_RECORD, {"entry_id": entry_id, **record})
 
     def _fire_woke_up_event(
         self, sleep: dict[str, Any] | None, baseline: dict[str, Any]

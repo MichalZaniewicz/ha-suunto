@@ -264,6 +264,14 @@
           }
         }
       },
+      "record": {
+        "name": "Osobní rekord",
+        "state_attributes": {
+          "event_type": {
+            "state": { "new_record": "Nový rekord" }
+          }
+        }
+      },
       "woke_up": {
         "name": "Ráno",
         "state_attributes": {
@@ -348,6 +356,17 @@
         "sun": "Neděle"
       }
     },
+    "record_kind": {
+      "options": {
+        "farthest_workout": "Nejdelší vzdálenost",
+        "longest_workout": "Nejdelší trénink",
+        "hardest_workout": "Nejnáročnější trénink (TSS)",
+        "biggest_climb": "Největší stoupání",
+        "fastest_pace": "Nejrychlejší tempo",
+        "longest_streak": "Nejdelší série",
+        "best_effort": "Nejlepší čas na vzdálenosti (od 1 km po maraton)"
+      }
+    },
     "commute_filter": {
       "options": {
         "any": "Včetně dojíždění",
@@ -430,6 +449,24 @@
         "readiness_below": {
           "name": "Připravenost pod",
           "description": "Jen když je připravenost pod touto hodnotou."
+        }
+      }
+    },
+    "new_record": {
+      "name": "Nový osobní rekord",
+      "description": "Spustí se, když nedávný trénink překoná některý z tvých osobních rekordů: rekord všech dob nebo nejlepší čas na standardní vzdálenosti. Počítá se jen zlepšení už známého rekordu.",
+      "fields": {
+        "config_entry": {
+          "name": "Účet",
+          "description": "Jen tento účet Suunto. Nech prázdné pro jakýkoli účet."
+        },
+        "record": {
+          "name": "Rekord",
+          "description": "Jen tyto rekordy. Prázdné = jakýkoli rekord."
+        },
+        "activity": {
+          "name": "Sport",
+          "description": "Jen tyto sporty. Nech prázdné pro jakýkoli sport."
         }
       }
     },

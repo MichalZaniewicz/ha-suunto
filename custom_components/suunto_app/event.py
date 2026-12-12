@@ -1,7 +1,7 @@
 """Event platform: the integration's bus events as event entities.
 
 The bus events (suunto_app_new_workout, suunto_app_woke_up,
-suunto_app_ai_insight, suunto_app_ai_weekly_summary) stay as they were; these
+suunto_app_new_record, suunto_app_ai_insight, suunto_app_ai_weekly_summary) stay as they were; these
 entities mirror them, so an automation can be built from the UI ("Entity >
 Workout > event fired") without typing an event type, and every one lands in
 the logbook. The event data becomes the entity's attributes.
@@ -21,6 +21,7 @@ from .const import (
     DOMAIN,
     EVENT_AI_INSIGHT,
     EVENT_AI_WEEKLY,
+    EVENT_NEW_RECORD,
     EVENT_NEW_WORKOUT,
     EVENT_WOKE_UP,
 )
@@ -29,6 +30,7 @@ from .const import (
 _EVENTS: dict[str, dict[str, str]] = {
     "workout": {EVENT_NEW_WORKOUT: "new_workout"},
     "woke_up": {EVENT_WOKE_UP: "woke_up"},
+    "record": {EVENT_NEW_RECORD: "new_record"},
     "ai_report": {EVENT_AI_INSIGHT: "daily_insight", EVENT_AI_WEEKLY: "weekly_summary"},
 }
 
@@ -39,7 +41,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add the workout and woke-up entities; the AI one only while configured."""
-    keys = ["workout", "woke_up"]
+    keys = ["workout", "woke_up", "record"]
     if entry.runtime_data.ai is not None:
         keys.append("ai_report")
     else:

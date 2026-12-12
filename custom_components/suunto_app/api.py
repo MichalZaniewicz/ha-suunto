@@ -12,6 +12,7 @@ import gzip
 import json
 import logging
 import urllib.parse
+from datetime import UTC, datetime
 from typing import Any
 
 import aiohttp
@@ -100,6 +101,22 @@ class SportsTrackerClient:
         """Initialize with an aiohttp session and a previously obtained key."""
         self._session = session
         self._session_key = session_key
+        # Requests sent since this client was created (i.e. since the entry was
+        # loaded), per endpoint kind; diagnostics shows them with the start time.
+        self.request_counts: dict[str, int] = {}
+        self.counting_since = datetime.now(UTC)
+
+    @staticmethod
+    def _request_kind(base: str, path: str) -> str:
+        """A short name for the endpoint, without ids or query strings."""
+        path = path.lstrip("/").split("?", 1)[0]
+        if base == TIMELINE_BASE:
+            return path.split("/")[1] if path.count("/") >= 1 else path
+        if path.startswith("workouts/"):
+            return "workout_stats" if path.endswith("/stats") else "workout_data"
+        if path == "workouts":
+            return "workouts"
+        return path.replace("/", "_")
 
     @property
     def _headers(self) -> dict[str, str]:
@@ -112,6 +129,8 @@ class SportsTrackerClient:
     async def _request(self, base: str, path: str) -> bytes:
         """GET a path under ``base``; map an invalid session to an auth error."""
         url = f"{base}{path.lstrip('/')}"
+        kind = self._request_kind(base, path)
+        self.request_counts[kind] = self.request_counts.get(kind, 0) + 1
         try:
             async with self._session.get(
                 url, headers=self._headers, timeout=_TIMEOUT

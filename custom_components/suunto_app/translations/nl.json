@@ -264,6 +264,14 @@
           }
         }
       },
+      "record": {
+        "name": "Persoonlijk record",
+        "state_attributes": {
+          "event_type": {
+            "state": { "new_record": "Nieuw record" }
+          }
+        }
+      },
       "woke_up": {
         "name": "Ochtend",
         "state_attributes": {
@@ -348,6 +356,17 @@
         "sun": "Zondag"
       }
     },
+    "record_kind": {
+      "options": {
+        "farthest_workout": "Verste training",
+        "longest_workout": "Langste training",
+        "hardest_workout": "Zwaarste training (TSS)",
+        "biggest_climb": "Grootste klim",
+        "fastest_pace": "Snelste tempo",
+        "longest_streak": "Langste reeks",
+        "best_effort": "Beste tijd op een afstand (1 km tot marathon)"
+      }
+    },
     "commute_filter": {
       "options": {
         "any": "Met woon-werkritten",
@@ -430,6 +449,24 @@
         "readiness_below": {
           "name": "Gereedheid onder",
           "description": "Alleen als de gereedheid onder deze waarde ligt."
+        }
+      }
+    },
+    "new_record": {
+      "name": "Nieuw persoonlijk record",
+      "description": "Wordt geactiveerd wanneer een recente training een van je persoonlijke records verbetert: een record aller tijden of een beste tijd op een standaardafstand. Alleen een verbetering van een al bekend record telt.",
+      "fields": {
+        "config_entry": {
+          "name": "Account",
+          "description": "Alleen dit Suunto-account. Leeg voor elk account."
+        },
+        "record": {
+          "name": "Record",
+          "description": "Alleen deze records. Leeg laten voor elk record."
+        },
+        "activity": {
+          "name": "Sport",
+          "description": "Alleen deze sporten. Leeg voor elke sport."
         }
       }
     },

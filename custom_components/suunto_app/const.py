@@ -78,6 +78,26 @@ RECOVERY_LOOKBACK_DAYS = 5
 ACTIVITY_LOOKBACK_DAYS = 2
 WORKOUTS_LOOKBACK_DAYS = 90
 
+# Fewer requests (1.0.43b3). The hourly cycle fetches only the newest
+# WORKOUTS_RECENT_DAYS of workouts (one page instead of two or more); the whole
+# 90-day window is fetched again every WORKOUTS_FULL_REFRESH_HOURS and on the
+# first cycle after a start. In between, the workout cache (see
+# WORKOUT_CACHE_GRACE_HOURS, which must stay longer than the full refresh) holds
+# the older ones, so an edit to an old workout shows up within a few hours.
+WORKOUTS_RECENT_DAYS = 7
+WORKOUTS_FULL_REFRESH_HOURS = 6
+# The lifetime totals only change with a new workout: fetched when a new one
+# arrives, and otherwise at most every STATS_REFRESH_HOURS.
+STATS_REFRESH_HOURS = 6
+# Night pause: between NIGHT_PAUSE_START_HOUR and NIGHT_PAUSE_END_HOUR (local)
+# a poll is skipped when the last fetch was the same local date and less than
+# the gap ago. The first poll after midnight always fetches (new day for the
+# daily totals); the Sync now button always fetches. The end hour is
+# EARLIEST_WAKE_HOUR: nothing before it can finish a night.
+NIGHT_PAUSE_START_HOUR = 23
+NIGHT_PAUSE_FAST_GAP_MINUTES = 60
+NIGHT_PAUSE_DAILY_GAP_MINUTES = 180
+
 # The recovery stream's stressState, one sample every 30 minutes. Mapped from
 # live data (2026-10-19): 1 all night with 0 steps, 2 on a 5,000 steps/h
 # afternoon walk at ~100 bpm, 3 on a quiet evening at 70-80 bpm, 4 rare. Same
@@ -183,6 +203,24 @@ EVENT_WOKE_UP = f"{DOMAIN}_woke_up"
 EVENT_AI_INSIGHT = f"{DOMAIN}_ai_insight"
 # Fired after every successful weekly AI summary (see ai_weekly.py), same shape.
 EVENT_AI_WEEKLY = f"{DOMAIN}_ai_weekly_summary"
+# Fired once per personal record a recent workout breaks (coordinator.
+# _broken_records): an all-time record (farthest, longest, hardest, biggest
+# climb, fastest pace, longest streak) or a standard-distance best effort. Only
+# an improvement over a record already known counts, so a fresh install or the
+# first best effort over a distance announces nothing.
+EVENT_NEW_RECORD = f"{DOMAIN}_new_record"
+# The `record` values of EVENT_NEW_RECORD (and the trigger's filter), in the
+# order the trigger lists them. A best effort also carries `distance` (a key
+# of STANDARD_DISTANCES_M).
+RECORD_KINDS = (
+    "farthest_workout",
+    "longest_workout",
+    "hardest_workout",
+    "biggest_climb",
+    "fastest_pace",
+    "longest_streak",
+    "best_effort",
+)
 
 # ...and even then, only a workout that STARTED this recently is announced. A
 # genuinely old record can still surface for the first time (pagination cut it

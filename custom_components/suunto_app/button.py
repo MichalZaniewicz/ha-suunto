@@ -100,6 +100,8 @@ class SuuntoSyncButton(ButtonEntity):
             return
         async with self._lock:
             data = self._entry.runtime_data
+            # A press always fetches: no night pause, whole workouts window.
+            data.fast.force_next = data.daily.force_next = True
             await asyncio.gather(data.fast.async_refresh(), data.daily.async_refresh())
             if not (data.fast.last_update_success and data.daily.last_update_success):
                 raise HomeAssistantError(

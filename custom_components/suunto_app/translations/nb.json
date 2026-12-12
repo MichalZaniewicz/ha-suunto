@@ -264,6 +264,14 @@
           }
         }
       },
+      "record": {
+        "name": "Personlig rekord",
+        "state_attributes": {
+          "event_type": {
+            "state": { "new_record": "Ny rekord" }
+          }
+        }
+      },
       "woke_up": {
         "name": "Morgen",
         "state_attributes": {
@@ -348,6 +356,17 @@
         "sun": "Søndag"
       }
     },
+    "record_kind": {
+      "options": {
+        "farthest_workout": "Lengste distanse",
+        "longest_workout": "Lengste økt",
+        "hardest_workout": "Hardeste økt (TSS)",
+        "biggest_climb": "Største stigning",
+        "fastest_pace": "Raskeste tempo",
+        "longest_streak": "Lengste rekke",
+        "best_effort": "Beste tid på en distanse (1 km til maraton)"
+      }
+    },
     "commute_filter": {
       "options": {
         "any": "Inkluder pendling",
@@ -430,6 +449,24 @@
         "readiness_below": {
           "name": "Beredskap under",
           "description": "Bare når beredskapen er under denne verdien."
+        }
+      }
+    },
+    "new_record": {
+      "name": "Ny personlig rekord",
+      "description": "Utløses når en nylig økt slår en av dine personlige rekorder: en rekord gjennom tidene eller en beste tid på en standarddistanse. Bare en forbedring av en allerede kjent rekord teller.",
+      "fields": {
+        "config_entry": {
+          "name": "Konto",
+          "description": "Bare denne Suunto-kontoen. La stå tom for alle kontoer."
+        },
+        "record": {
+          "name": "Rekord",
+          "description": "Bare disse rekordene. La stå tomt for alle."
+        },
+        "activity": {
+          "name": "Sport",
+          "description": "Bare disse sportene. La stå tom for alle sporter."
         }
       }
     },

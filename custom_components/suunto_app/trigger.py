@@ -32,7 +32,9 @@ from .const import (
     COMMUTE_TAG,
     EVENT_AI_INSIGHT,
     EVENT_AI_WEEKLY,
+    EVENT_NEW_RECORD,
     EVENT_NEW_WORKOUT,
+    RECORD_KINDS,
     EVENT_WOKE_UP,
 )
 
@@ -95,6 +97,14 @@ def woke_up_matches(options: dict[str, Any], data: dict[str, Any]) -> bool:
         if readiness is None or not readiness < readiness_below:
             return False
     return True
+
+
+def record_matches(options: dict[str, Any], data: dict[str, Any]) -> bool:
+    """Whether a new-record event passes the trigger's filters (pure)."""
+    kinds = options.get("record") or []
+    if kinds and data.get("record") not in kinds:
+        return False
+    return _activity_matches(options.get("activity") or [], data.get("activity"))
 
 
 def ai_report_matches(options: dict[str, Any], event_type: str) -> bool:
@@ -197,6 +207,27 @@ class WokeUpTrigger(_SuuntoEventTrigger):
         return woke_up_matches(self._options, event.data)
 
 
+class NewRecordTrigger(_SuuntoEventTrigger):
+    """A recent workout broke a personal record."""
+
+    _EVENTS = (EVENT_NEW_RECORD,)
+    _DESCRIPTION = "Suunto new record"
+    _SCHEMA = _options_schema(
+        {
+            vol.Optional("record", default=[]): vol.All(
+                lambda value: value if isinstance(value, list) else [value],
+                [vol.In(RECORD_KINDS)],
+            ),
+            vol.Optional("activity", default=[]): vol.All(
+                lambda value: value if isinstance(value, list) else [value], [str]
+            ),
+        }
+    )
+
+    def _matches(self, event: Event) -> bool:
+        return record_matches(self._options, event.data)
+
+
 class AiReportTrigger(_SuuntoEventTrigger):
     """The daily AI insight or the weekly AI summary is ready."""
 
@@ -213,6 +244,7 @@ class AiReportTrigger(_SuuntoEventTrigger):
 TRIGGERS: dict[str, type[Trigger]] = {
     "new_workout": NewWorkoutTrigger,
     "woke_up": WokeUpTrigger,
+    "new_record": NewRecordTrigger,
     "ai_report": AiReportTrigger,
 }
 

@@ -264,6 +264,14 @@
           }
         }
       },
+      "record": {
+        "name": "Henkilökohtainen ennätys",
+        "state_attributes": {
+          "event_type": {
+            "state": { "new_record": "Uusi ennätys" }
+          }
+        }
+      },
       "woke_up": {
         "name": "Aamu",
         "state_attributes": {
@@ -348,6 +356,17 @@
         "sun": "Sunnuntai"
       }
     },
+    "record_kind": {
+      "options": {
+        "farthest_workout": "Pisin matka",
+        "longest_workout": "Pisin harjoitus",
+        "hardest_workout": "Rankin harjoitus (TSS)",
+        "biggest_climb": "Suurin nousu",
+        "fastest_pace": "Nopein vauhti",
+        "longest_streak": "Pisin putki",
+        "best_effort": "Paras aika matkalla (1 km:stä maratoniin)"
+      }
+    },
     "commute_filter": {
       "options": {
         "any": "Työmatkat mukaan",
@@ -430,6 +449,24 @@
         "readiness_below": {
           "name": "Valmius alle",
           "description": "Vain kun valmius on alle tämän arvon."
+        }
+      }
+    },
+    "new_record": {
+      "name": "Uusi henkilökohtainen ennätys",
+      "description": "Käynnistyy, kun tuore harjoitus rikkoo jonkin henkilökohtaisista ennätyksistäsi: kaikkien aikojen ennätyksen tai parhaan ajan vakiomatkalla. Vain jo tunnetun ennätyksen parannus lasketaan.",
+      "fields": {
+        "config_entry": {
+          "name": "Tili",
+          "description": "Vain tämä Suunto-tili. Jätä tyhjäksi, jos mikä tahansa tili käy."
+        },
+        "record": {
+          "name": "Ennätys",
+          "description": "Vain nämä ennätykset. Jätä tyhjäksi kaikille."
+        },
+        "activity": {
+          "name": "Laji",
+          "description": "Vain nämä lajit. Jätä tyhjäksi, jos mikä tahansa laji käy."
         }
       }
     },

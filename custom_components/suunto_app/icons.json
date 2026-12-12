@@ -414,6 +414,9 @@
       "ai_report": {
         "default": "mdi:creation"
       },
+      "record": {
+        "default": "mdi:trophy"
+      },
       "woke_up": {
         "default": "mdi:weather-sunset-up"
       },
@@ -444,6 +447,9 @@
     },
     "woke_up": {
       "trigger": "mdi:weather-sunset-up"
+    },
+    "new_record": {
+      "trigger": "mdi:trophy"
     },
     "ai_report": {
       "trigger": "mdi:creation"

@@ -264,6 +264,14 @@
           }
         }
       },
+      "record": {
+        "name": "Rekord osobisty",
+        "state_attributes": {
+          "event_type": {
+            "state": { "new_record": "Nowy rekord" }
+          }
+        }
+      },
       "woke_up": {
         "name": "Poranek",
         "state_attributes": {
@@ -348,6 +356,17 @@
         "sun": "Niedziela"
       }
     },
+    "record_kind": {
+      "options": {
+        "farthest_workout": "Najdalszy trening",
+        "longest_workout": "Najdłuższy trening",
+        "hardest_workout": "Najcięższy trening (TSS)",
+        "biggest_climb": "Największe przewyższenie",
+        "fastest_pace": "Najszybsze tempo",
+        "longest_streak": "Najdłuższa seria",
+        "best_effort": "Najlepszy czas na dystansie (od 1 km do maratonu)"
+      }
+    },
     "commute_filter": {
       "options": {
         "any": "Z dojazdami",
@@ -430,6 +449,24 @@
         "readiness_below": {
           "name": "Gotowość poniżej",
           "description": "Tylko gdy gotowość jest niższa niż ta wartość."
+        }
+      }
+    },
+    "new_record": {
+      "name": "Nowy rekord osobisty",
+      "description": "Uruchamia się, gdy niedawny trening pobije jeden z Twoich rekordów: rekord wszech czasów albo najlepszy czas na standardowym dystansie. Liczy się tylko poprawa rekordu, który był już znany.",
+      "fields": {
+        "config_entry": {
+          "name": "Konto",
+          "description": "Tylko to konto Suunto. Puste = dowolne konto."
+        },
+        "record": {
+          "name": "Rekord",
+          "description": "Tylko te rekordy. Puste = dowolny rekord."
+        },
+        "activity": {
+          "name": "Sport",
+          "description": "Tylko te sporty. Puste = dowolny sport."
         }
       }
     },

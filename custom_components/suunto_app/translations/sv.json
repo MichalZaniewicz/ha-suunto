@@ -264,6 +264,14 @@
           }
         }
       },
+      "record": {
+        "name": "Personligt rekord",
+        "state_attributes": {
+          "event_type": {
+            "state": { "new_record": "Nytt rekord" }
+          }
+        }
+      },
       "woke_up": {
         "name": "Morgon",
         "state_attributes": {
@@ -348,6 +356,17 @@
         "sun": "Söndag"
       }
     },
+    "record_kind": {
+      "options": {
+        "farthest_workout": "Längsta distans",
+        "longest_workout": "Längsta passet",
+        "hardest_workout": "Tuffaste passet (TSS)",
+        "biggest_climb": "Största stigning",
+        "fastest_pace": "Snabbaste tempo",
+        "longest_streak": "Längsta svit",
+        "best_effort": "Bästa tid på en distans (1 km till maraton)"
+      }
+    },
     "commute_filter": {
       "options": {
         "any": "Inkludera pendling",
@@ -430,6 +449,24 @@
         "readiness_below": {
           "name": "Beredskap under",
           "description": "Bara när beredskapen är under det här värdet."
+        }
+      }
+    },
+    "new_record": {
+      "name": "Nytt personligt rekord",
+      "description": "Utlöses när ett nyligt pass slår ett av dina personliga rekord: ett rekord genom tiderna eller en bästa tid på en standarddistans. Bara en förbättring av ett redan känt rekord räknas.",
+      "fields": {
+        "config_entry": {
+          "name": "Konto",
+          "description": "Bara det här Suunto-kontot. Lämna tomt för alla konton."
+        },
+        "record": {
+          "name": "Rekord",
+          "description": "Bara dessa rekord. Lämna tomt för alla."
+        },
+        "activity": {
+          "name": "Sport",
+          "description": "Bara de här sporterna. Lämna tomt för alla sporter."
         }
       }
     },
