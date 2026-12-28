@@ -263,6 +263,7 @@ ACTIVITY_NAMES: dict[int, str] = {
     51: "Yoga",
     52: "Indoor cycling",
     53: "Treadmill running",
+    58: "Stretching",
     70: "Trekking",
     72: "Kayaking",
     76: "Strength training",

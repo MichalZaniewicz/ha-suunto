@@ -3,6 +3,12 @@
 Notable changes per release. Releases are published on GitHub (HACS reads them);
 beta pre-releases are tagged `X.Y.ZbN`.
 
+## 1.0.44
+- **Stretching workouts show their name** instead of "Activity 58" in the
+  sensors and the workouts calendar, past workouts included (issue #6). If
+  you typed "Activity 58" in an automation filter or in the Sport colours
+  option, change it to "Stretching".
+
 ## 1.0.43
 - **New personal record: an event, a trigger and a blueprint.** When a
   workout from the last 7 days beats one of your records (farthest, longest,
