@@ -3,6 +3,12 @@
 Notable changes per release. Releases are published on GitHub (HACS reads them);
 beta pre-releases are tagged `X.Y.ZbN`.
 
+## 1.0.45
+- **Chores workouts show their name** instead of "Activity 119" in the
+  sensors and the workouts calendar, past workouts included (issue #6). If
+  you typed "Activity 119" in an automation filter or in the Sport colours
+  option, change it to "Chores".
+
 ## 1.0.44
 - **Stretching workouts show their name** instead of "Activity 58" in the
   sensors and the workouts calendar, past workouts included (issue #6). If

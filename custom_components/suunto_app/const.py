@@ -268,6 +268,7 @@ ACTIVITY_NAMES: dict[int, str] = {
     72: "Kayaking",
     76: "Strength training",
     77: "Walking",
+    119: "Chores",
 }
 
 
